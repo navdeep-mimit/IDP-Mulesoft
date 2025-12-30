@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:oauth="http://www.mulesoft.org/schema/mule/oauth" xmlns:validation="http://www.mulesoft.org/schema/mule/validation"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:idp-driver-licence-data-100="http://www.mulesoft.org/schema/mule/idp-driver-licence-data-100" xmlns:tracking="http://www.mulesoft.org/schema/mule/ee/tracking" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/tracking http://www.mulesoft.org/schema/mule/ee/tracking/current/mule-tracking-ee.xsd
+http://www.mulesoft.org/schema/mule/idp-driver-licence-data-100 http://www.mulesoft.org/schema/mule/idp-driver-licence-data-100/current/mule-idp-driver-licence-data-100.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd
+http://www.mulesoft.org/schema/mule/oauth http://www.mulesoft.org/schema/mule/oauth/current/mule-oauth.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="6d2c7a88-19d4-40e3-8da6-1716525f40ab" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<validation:config name="Validation_Config" doc:name="Validation Config" doc:id="d3aea2b2-0e4e-4b94-936f-d5cbb4a36251" />
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="0420d57a-fd19-474f-b3bf-9d670fd7be8b">
+		<http:request-connection protocol="HTTPS" host="idp-rt.us-east-1.anypoint.mulesoft.com" port="443" >
+			<http:authentication >
+				<oauth:client-credentials-grant-type clientId="91a8fe9246e5465bbb1bf5a2501eb3d4" clientSecret="A0e41F68F2314fD28a26F34399eCDDf4" tokenUrl="https://anypoint.mulesoft.com/accounts/api/v2/oauth2/token" />
+			</http:authentication>
+		</http:request-connection>
+	</http:request-config>
+	<flow name="idp-generic-doc-testFlow" doc:id="61a32234-0a61-42ca-bd6e-6565fc8a5549" >
+		<http:listener doc:name="Listener" doc:id="1182707a-4140-4476-aa13-78d34a056bf9" path="/process" config-ref="HTTP_Listener_config" outputMimeType="multipart/form-data" allowedMethods="POST"/>
+		<logger level="INFO" doc:name="Logger" doc:id="3b7b7f96-1786-41f2-a815-ae860e8f3dba" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"type": typeOf(payload.parts.file.content),&#10;	size: sizeOf(payload.parts.file.content)&#10;	&#10;}]'/>
+		<ee:transform doc:name="Transform Message" doc:id="e92f0000-0b46-4b93-9226-1c8b311a6a2d" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output multipart/form-data
+var filePart = payload.parts.file default null
+---
+{
+  parts: {
+    file: {
+      headers: {
+        "Content-Disposition": {
+          name: "file",
+          filename: (filePart.headers."content-disposition".filename default "inputFile")
+        },
+        "Content-Type": (filePart.headers."content-type" default "application/octet-stream")
+      },
+      content: (filePart.content as Binary)
+    }
+  }
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<http:request method="POST" doc:name="Request" doc:id="3b8d2232-a1a8-450a-bcac-445f7541cdbb" config-ref="HTTP_Request_configuration" path="/api/v1/organizations/910f1f74-fec3-47b9-aa41-d052dde95e25/actions/b70d47cc-9a7c-4127-acfb-70d1d469d563/versions/1.0.0/executions"/>
+		<logger level="INFO" doc:name="Logger" doc:id="b9b7c2ee-4ac0-4b15-b3c5-5aaf87e413e6" message="#[payload]"/>
+		<set-variable value="#[payload.id]" doc:name="Set Variable" doc:id="1c477a25-df62-4bc0-a950-977dc33559e1" variableName="executionId"/>
+		<flow-ref doc:name="Flow Reference" doc:id="5f186ffc-7297-49bd-b344-d59ed20dd2d0" name="idp-generic-doc-testFlow1"/>
+		<ee:transform doc:name="Transform Message" doc:id="0e155ad0-c442-4753-b846-8621528fd1a5">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+ 
+    id: payload.id,
+    status: payload.status,
+    documentName: payload.documentName,
+   
+    extractedData: read(payload.fields."Driver-licence-Data".value)
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="idp-generic-doc-testFlow1" doc:id="7248fdee-5709-4a09-80ac-2ff8ec9e1f6f" >
+		<until-successful maxRetries="20" doc:name="Until Successful" doc:id="da9c10b0-c3d0-4591-94a6-edfc3cea4845" millisBetweenRetries="5000">
+			<http:request method="GET" doc:name="Request" doc:id="1ab5cbb0-2004-43d3-806b-e65205aba0ea" config-ref="HTTP_Request_configuration" path='#["/api/v1/organizations/910f1f74-fec3-47b9-aa41-d052dde95e25/actions/b70d47cc-9a7c-4127-acfb-70d1d469d563/versions/1.0.0/executions/" ++ vars.executionId]'/>
+			<logger level="INFO" doc:name="Logger" doc:id="0456f731-b341-45f0-a6ff-a3c39331968b" message="#[payload]"/>
+			<validation:is-true doc:name="Is true" doc:id="e670c1af-b651-48ee-a8ab-67d202201ebf" config-ref="Validation_Config" message='"Document processing is still IN_PROGRESS"' expression='#[payload.status == "SUCCEEDED"]' />
+		</until-successful>
+	</flow>
+</mule>

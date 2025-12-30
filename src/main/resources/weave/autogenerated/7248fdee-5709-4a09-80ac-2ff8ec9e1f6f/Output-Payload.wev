@@ -1,0 +1,9 @@
+%dw 2.0
+
+type auto_7248fdee_5709_4a09_80ac_2ff8ec9e1f6f_Output_Payload = {
+  id?: String, 
+  documentName?: String, 
+  status?: String, 
+  _?: Any
+}
+
