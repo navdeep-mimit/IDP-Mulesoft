@@ -48,6 +48,7 @@ var filePart = payload.parts.file default null
 		</ee:transform>
 		<http:request method="POST" doc:name="Request" doc:id="3b8d2232-a1a8-450a-bcac-445f7541cdbb" config-ref="HTTP_Request_configuration" path="/api/v1/organizations/910f1f74-fec3-47b9-aa41-d052dde95e25/actions/b70d47cc-9a7c-4127-acfb-70d1d469d563/versions/1.0.0/executions"/>
 		<logger level="INFO" doc:name="Logger" doc:id="b9b7c2ee-4ac0-4b15-b3c5-5aaf87e413e6" message="#[payload]"/>
+		<logger level="INFO" doc:name="Logger" doc:id="6380429d-a7fe-40b8-b1e8-00ffa2743fb4" />
 		<set-variable value="#[payload.id]" doc:name="Set Variable" doc:id="1c477a25-df62-4bc0-a950-977dc33559e1" variableName="executionId"/>
 		<flow-ref doc:name="Flow Reference" doc:id="5f186ffc-7297-49bd-b344-d59ed20dd2d0" name="idp-generic-doc-testFlow1"/>
 		<ee:transform doc:name="Transform Message" doc:id="0e155ad0-c442-4753-b846-8621528fd1a5">
